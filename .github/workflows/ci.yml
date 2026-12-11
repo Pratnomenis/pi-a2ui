@@ -35,7 +35,7 @@ jobs:
         if: runner.os != 'Windows'
       - name: Upload coverage evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-${{ matrix.os }}-node${{ matrix.node }}-pi${{ matrix.pi }}
           path: coverage/coverage-summary.json

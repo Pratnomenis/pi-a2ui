@@ -16,6 +16,9 @@ import time
 extension, profile, binary, scenario, recording = sys.argv[1:]
 if scenario not in ('startup', 'confirmation', 'cancel', 'collaboration', 'demos'):
     raise ValueError('Unknown whitelisted smoke scenario')
+# Start Pi with a fresh profile and skip the unrelated Radius introduction.
+with open(os.path.join(profile, 'settings.json'), 'x', encoding='utf-8') as settings:
+    json.dump({'radiusIntroShown': True}, settings)
 master, slave = pty.openpty()
 fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 30, 100, 0, 0))
 env = dict(os.environ, PI_CODING_AGENT_DIR=profile, PI_OFFLINE='1', TERM='xterm-256color')

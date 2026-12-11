@@ -170,10 +170,6 @@ it.skipIf(process.platform === "win32")(
   async () => {
     const dir = mkdtempSync(join(tmpdir(), "pi-a2ui-abort-"));
     writeFileSync(
-      join(dir, "settings.json"),
-      JSON.stringify({ radiusIntroShown: true, lastChangelogVersion: "1.9.1" }),
-    );
-    writeFileSync(
       join(dir, "ready.ts"),
       'export default function(pi) { pi.on("session_start", (_event, ctx) => ctx.ui.notify("A2UI_SMOKE_READY", "info")); }',
     );

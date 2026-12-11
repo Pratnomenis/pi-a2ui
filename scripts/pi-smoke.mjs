@@ -7,10 +7,6 @@ import { fileURLToPath } from "node:url";
 export function piSmoke(extension = resolve("src/index.ts"), options = {}) {
   const dir = mkdtempSync(join(tmpdir(), "pi-a2ui-pty-"));
   try {
-    writeFileSync(
-      join(dir, "settings.json"),
-      JSON.stringify({ radiusIntroShown: true, lastChangelogVersion: "1.9.1" }),
-    );
     // Trusted test-only lifecycle probe. No changes to Pi or production UI.
     writeFileSync(
       join(dir, "ready.ts"),

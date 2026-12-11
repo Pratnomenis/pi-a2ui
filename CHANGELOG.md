@@ -1,12 +1,13 @@
 # Changelog
 
-## 0.1.0 — Unreleased
+## 0.1.0 — 2026-12-12
 
 - Adopted the npm name `@pratnomenis/pi-a2ui` and moved the main Pi command and tool to `pi-a2ui` for side-by-side installation.
 
 - Moved status, diagnostics and session toggles under `/pi-a2ui`. Use `/pi-a2ui status`, `/pi-a2ui status --verbose`, `/pi-a2ui enable` and `/pi-a2ui disable`. The demo, open and close commands remain directly available.
 
 - Replaced Biome with ESLint and Prettier, with both checks enforced by `npm run check`.
+- Pinned TypeScript 6.0.3 for ESLint compatibility and made native smoke tests start with a fresh Pi profile.
 
 - Fixed demo wizard continuation and distinct invalid→valid recovery without a model.
 - Compact horizontal demo button groups with local arrow navigation, useful narrow Row stacking, visible Tabs focus and control-specific keyboard hints; explicit button weights and other Row layouts remain respected.
@@ -29,4 +30,4 @@
 - Real Pi SDK/file-loader tests, official conformance fixtures, package checks and measured benchmarks.
 - Documentation, maintenance instructions and manually authorized release workflow.
 
-Remaining gates: actual Node 22/24 Linux/macOS CI runs, remote Git installation, fresh registry audit/name checks, real private security-reporting channel, independent review and visual recording playback. No public npm/Git release; local preparation does not close external acceptance.
+CI passed on Linux, macOS and Windows with Node 22 and 24 and Pi 1.9.1 and 1.10.0. Native terminal checks ran on Linux and macOS. The public Git installation was tested in an isolated Pi profile.

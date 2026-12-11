@@ -73,7 +73,7 @@
     "@earendil-works/pi-coding-agent": "1.9.1",
     "@earendil-works/pi-tui": "1.9.1",
     "@eslint/js": "10.0.1",
-    "@types/node": "24.10.1",
+    "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "globals": "17.15.0",

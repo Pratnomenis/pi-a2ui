@@ -1,0 +1,37 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "dashboard",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "Row",
+          "children": ["build", "tests"]
+        },
+        {
+          "id": "build",
+          "component": "Card",
+          "child": "buildText"
+        },
+        {
+          "id": "buildText",
+          "component": "Text",
+          "text": "Build: passed\nDuration: 2 seconds"
+        },
+        {
+          "id": "tests",
+          "component": "Card",
+          "child": "testsText"
+        },
+        {
+          "id": "testsText",
+          "component": "Text",
+          "text": "Tests: passed\nCoverage: measure with npm run test:coverage"
+        }
+      ],
+      "dataModel": {}
+    }
+  }
+]

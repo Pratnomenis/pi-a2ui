@@ -1,0 +1,195 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "configuration",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": [
+            "title",
+            "name",
+            "framework",
+            "version",
+            "testing",
+            "styling",
+            "git",
+            "ci",
+            "actions"
+          ]
+        },
+        {
+          "id": "actions",
+          "component": "Row",
+          "children": ["submit", "cancel"]
+        },
+        {
+          "id": "title",
+          "component": "Text",
+          "text": "Project configuration"
+        },
+        {
+          "id": "name",
+          "component": "TextField",
+          "label": "Project name",
+          "value": {
+            "@path": "/form/name"
+          }
+        },
+        {
+          "id": "framework",
+          "component": "ChoicePicker",
+          "label": "Framework",
+          "value": {
+            "@path": "/form/framework"
+          },
+          "options": [
+            {
+              "label": "None",
+              "value": "None"
+            },
+            {
+              "label": "Angular",
+              "value": "Angular"
+            },
+            {
+              "label": "React",
+              "value": "React"
+            },
+            {
+              "label": "Vue",
+              "value": "Vue"
+            }
+          ]
+        },
+        {
+          "id": "version",
+          "component": "ChoicePicker",
+          "label": "Version",
+          "value": {
+            "@path": "/form/version"
+          },
+          "options": [
+            {
+              "label": "Latest",
+              "value": "Latest"
+            },
+            {
+              "label": "LTS",
+              "value": "LTS"
+            }
+          ]
+        },
+        {
+          "id": "testing",
+          "component": "ChoicePicker",
+          "label": "Tests",
+          "value": {
+            "@path": "/form/testing"
+          },
+          "options": [
+            {
+              "label": "Vitest",
+              "value": "Vitest"
+            },
+            {
+              "label": "Jest",
+              "value": "Jest"
+            },
+            {
+              "label": "None",
+              "value": "None"
+            }
+          ]
+        },
+        {
+          "id": "styling",
+          "component": "ChoicePicker",
+          "label": "Styles",
+          "value": {
+            "@path": "/form/styling"
+          },
+          "options": [
+            {
+              "label": "CSS",
+              "value": "CSS"
+            },
+            {
+              "label": "SCSS",
+              "value": "SCSS"
+            },
+            {
+              "label": "Tailwind",
+              "value": "Tailwind"
+            }
+          ]
+        },
+        {
+          "id": "git",
+          "component": "CheckBox",
+          "label": "Initialize Git",
+          "value": {
+            "@path": "/form/git"
+          }
+        },
+        {
+          "id": "ci",
+          "component": "CheckBox",
+          "label": "Add CI",
+          "value": {
+            "@path": "/form/ci"
+          }
+        },
+        {
+          "id": "submit",
+          "component": "Button",
+          "child": "submitLabel",
+          "action": {
+            "event": {
+              "name": "configure",
+              "context": {
+                "form": {
+                  "@path": "/form"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "submitLabel",
+          "component": "Text",
+          "text": "Submit"
+        },
+        {
+          "id": "cancel",
+          "component": "Button",
+          "child": "cancelLabel",
+          "action": {
+            "event": {
+              "name": "cancel",
+              "context": {}
+            }
+          }
+        },
+        {
+          "id": "cancelLabel",
+          "component": "Text",
+          "text": "Cancel"
+        }
+      ],
+      "dataModel": {
+        "form": {
+          "name": "my-project",
+          "framework": ["None"],
+          "version": ["Latest"],
+          "testing": ["Vitest"],
+          "styling": ["CSS"],
+          "git": true,
+          "ci": false
+        }
+      }
+    }
+  }
+]

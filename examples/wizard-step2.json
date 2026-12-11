@@ -1,0 +1,40 @@
+[
+  {
+    "version": "1.0",
+    "updateComponents": {
+      "surfaceId": "wizard",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": ["title", "finish"]
+        },
+        {
+          "id": "title",
+          "component": "Text",
+          "text": "Step 2 of 2"
+        },
+        {
+          "id": "finish",
+          "component": "Button",
+          "child": "finishLabel",
+          "action": {
+            "event": {
+              "name": "finish",
+              "context": {
+                "name": {
+                  "@path": "/form/name"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "finishLabel",
+          "component": "Text",
+          "text": "Finish"
+        }
+      ]
+    }
+  }
+]

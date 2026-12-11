@@ -1,0 +1,65 @@
+name: Authorized release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing authorized Git tag (vVERSION)
+        required: true
+        type: string
+      publish:
+        description: Publish to npm (also requires protected environment and repository opt-in)
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - name: Verify tag/version/changelog
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json","utf8")); if(!/^v\d+\.\d+\.\d+$/.test(process.env.RELEASE_TAG)||process.env.RELEASE_TAG!==`v${p.version}`||!fs.readFileSync("CHANGELOG.md","utf8").includes(`## ${p.version}`))process.exit(1);'
+          git rev-parse --verify "refs/tags/$RELEASE_TAG"
+      - run: npm run check
+      - run: npm run test:coverage
+      - run: npm run test:pi
+      - name: Build and verify the release archive
+        id: archive
+        shell: bash
+        run: |
+          npm run pack:check -- release-artifacts
+          archives=(release-artifacts/*.tgz)
+          test "${#archives[@]}" -eq 1
+          archive="${archives[0]}"
+          test -f "$archive"
+          sha256sum "$archive" > "$archive.sha256"
+          echo "file=$archive" >> "$GITHUB_OUTPUT"
+          echo "Commit $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          cat "$archive.sha256" >> "$GITHUB_STEP_SUMMARY"
+      - name: GitHub release for existing authorized tag
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.file }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$RELEASE_TAG" --verify-tag --generate-notes "$ARCHIVE" "$ARCHIVE.sha256"
+      - name: Explicitly enabled npm publication
+        if: inputs.publish && vars.ENABLE_NPM_PUBLICATION == 'true'
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.file }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish "$ARCHIVE" --access public

@@ -1,0 +1,107 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "extended",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "Tabs",
+          "tabs": [
+            {
+              "title": "Controls",
+              "child": "controls"
+            },
+            {
+              "title": "Dialog",
+              "child": "modal"
+            }
+          ]
+        },
+        {
+          "id": "controls",
+          "component": "Column",
+          "children": ["slider", "date", "icon"]
+        },
+        {
+          "id": "slider",
+          "component": "Slider",
+          "label": "Priority",
+          "min": 0,
+          "max": 10,
+          "steps": 10,
+          "value": {
+            "@path": "/priority"
+          }
+        },
+        {
+          "id": "date",
+          "component": "DateTimeInput",
+          "label": "Date (YYYY-MM-DD)",
+          "enableDate": true,
+          "value": {
+            "@path": "/date"
+          }
+        },
+        {
+          "id": "icon",
+          "component": "Icon",
+          "name": "check"
+        },
+        {
+          "id": "modal",
+          "component": "Modal",
+          "trigger": "open",
+          "content": "dialog"
+        },
+        {
+          "id": "open",
+          "component": "Button",
+          "child": "openLabel",
+          "action": {
+            "event": {
+              "name": "ignored",
+              "context": {}
+            }
+          }
+        },
+        {
+          "id": "openLabel",
+          "component": "Text",
+          "text": "Open dialog"
+        },
+        {
+          "id": "dialog",
+          "component": "Column",
+          "children": ["message", "done"]
+        },
+        {
+          "id": "message",
+          "component": "Text",
+          "text": "Focus stays inside this dialog. Escape returns to the trigger."
+        },
+        {
+          "id": "done",
+          "component": "Button",
+          "child": "doneLabel",
+          "action": {
+            "event": {
+              "name": "done",
+              "context": {}
+            }
+          }
+        },
+        {
+          "id": "doneLabel",
+          "component": "Text",
+          "text": "Done"
+        }
+      ],
+      "dataModel": {
+        "priority": 5,
+        "date": "2026-12-11"
+      }
+    }
+  }
+]

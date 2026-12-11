@@ -1,0 +1,27 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "resize",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "Row",
+          "children": ["left", "right"]
+        },
+        {
+          "id": "left",
+          "component": "Text",
+          "text": "Українська: Привіт, світ!\nLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongTextLongText"
+        },
+        {
+          "id": "right",
+          "component": "Text",
+          "text": "Emoji 🙂👩‍💻 · CJK 世界 · combining é\nResize the terminal; narrow rows stack vertically."
+        }
+      ],
+      "dataModel": {}
+    }
+  }
+]

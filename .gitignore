@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.research/
+.superpowers/
+.worktrees/
+artifacts/
+*.tgz
+*.log
+.DS_Store
+/docs/

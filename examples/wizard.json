@@ -1,0 +1,54 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "wizard",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": ["title", "name", "next"]
+        },
+        {
+          "id": "title",
+          "component": "Text",
+          "text": "Step 1 of 2"
+        },
+        {
+          "id": "name",
+          "component": "TextField",
+          "label": "Project name",
+          "value": {
+            "@path": "/form/name"
+          }
+        },
+        {
+          "id": "next",
+          "component": "Button",
+          "child": "nextLabel",
+          "action": {
+            "event": {
+              "name": "next",
+              "context": {
+                "form": {
+                  "@path": "/form"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "nextLabel",
+          "component": "Text",
+          "text": "Next"
+        }
+      ],
+      "dataModel": {
+        "form": {
+          "name": "project"
+        }
+      }
+    }
+  }
+]

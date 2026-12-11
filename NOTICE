@@ -1,0 +1,7 @@
+pi-a2ui
+Copyright 2026 pi-a2ui contributors.
+Licensed under the Apache License, Version 2.0.
+
+This distribution includes unmodified A2UI specification schemas and the Basic Catalog from https://github.com/a2ui-project/a2ui at commit 0cad6bca02b2adf1a9a9b87c664caff4fd0bb357, licensed Apache-2.0. Source-file SHA-256 provenance is in schemas/provenance.json. The terminal catalog is a derived restricted catalog with its own identifier.
+
+Pi Coding Agent and Pi TUI are host-provided peer dependencies; they are not bundled as a separate runtime. Their upstream licenses apply independently.

@@ -1,0 +1,39 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "list",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "List",
+          "children": {
+            "componentId": "item",
+            "path": "/items"
+          }
+        },
+        {
+          "id": "item",
+          "component": "Text",
+          "text": {
+            "@path": "label"
+          }
+        }
+      ],
+      "dataModel": {
+        "items": [
+          {
+            "label": "• First"
+          },
+          {
+            "label": "• Другий"
+          },
+          {
+            "label": "• 第三🙂"
+          }
+        ]
+      }
+    }
+  }
+]

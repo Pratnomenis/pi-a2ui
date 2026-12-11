@@ -1,0 +1,9 @@
+/dist/
+/coverage/
+/schemas/
+/catalogs/
+/tests/fixtures/
+/examples/
+/artifacts/
+/.research/
+/.superpowers/

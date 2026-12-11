@@ -1,0 +1,108 @@
+{
+  "surfaceId": "ci_clarification",
+  "interact": true,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "ci_clarification",
+        "catalogId": "urn:pi-a2ui:terminal:1.0",
+        "dataModel": {
+          "answers": { "runner": [], "node": [], "coverage": [], "other": "" }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["title", "runner", "node", "coverage", "other", "submit"]
+          },
+          {
+            "id": "title",
+            "component": "Text",
+            "text": "Уточнення CI · TypeScript/npm/Vitest уже відомі. Вкажи лише невідомі побажання."
+          },
+          {
+            "id": "runner",
+            "component": "ChoicePicker",
+            "label": "ОС runner",
+            "variant": "mutuallyExclusive",
+            "value": { "@path": "/answers/runner" },
+            "options": [
+              { "label": "Linux", "value": "linux" },
+              { "label": "Windows", "value": "windows" },
+              { "label": "macOS", "value": "macos" },
+              { "label": "Інше — опиши нижче", "value": "other" },
+              { "label": "Не знаю — порадь", "value": "recommend" }
+            ]
+          },
+          {
+            "id": "node",
+            "component": "ChoicePicker",
+            "label": "Node.js",
+            "variant": "mutuallyExclusive",
+            "value": { "@path": "/answers/node" },
+            "options": [
+              { "label": "22", "value": "22" },
+              { "label": "24", "value": "24" },
+              { "label": "Інше — опиши нижче", "value": "other" },
+              { "label": "Не знаю — порадь", "value": "recommend" }
+            ]
+          },
+          {
+            "id": "coverage",
+            "component": "ChoicePicker",
+            "label": "Coverage gate",
+            "variant": "mutuallyExclusive",
+            "value": { "@path": "/answers/coverage" },
+            "options": [
+              { "label": "Так — поріг уточнимо", "value": "yes" },
+              { "label": "Ні", "value": "no" },
+              { "label": "Не знаю — порадь", "value": "recommend" }
+            ]
+          },
+          {
+            "id": "other",
+            "component": "TextField",
+            "label": "Інші побажання (необов’язково)",
+            "value": { "@path": "/answers/other" }
+          },
+          {
+            "id": "submit",
+            "component": "Button",
+            "child": "submit_label",
+            "action": {
+              "event": {
+                "name": "clarification_submitted",
+                "context": { "answers": { "@path": "/answers" } }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": { "value": { "@path": "/answers/runner" } }
+                },
+                "message": "Обери runner або «Не знаю»"
+              },
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": { "value": { "@path": "/answers/node" } }
+                },
+                "message": "Обери Node або «Не знаю»"
+              },
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": { "value": { "@path": "/answers/coverage" } }
+                },
+                "message": "Обери coverage або «Не знаю»"
+              }
+            ]
+          },
+          { "id": "submit_label", "component": "Text", "text": "Передати відповіді агенту" }
+        ]
+      }
+    }
+  ]
+}

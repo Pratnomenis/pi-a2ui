@@ -1,0 +1,56 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "binding",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": ["name", "mirror", "submit"]
+        },
+        {
+          "id": "name",
+          "component": "TextField",
+          "label": "Your name",
+          "value": {
+            "@path": "/form/name"
+          }
+        },
+        {
+          "id": "mirror",
+          "component": "Text",
+          "text": {
+            "@path": "/form/name"
+          }
+        },
+        {
+          "id": "submit",
+          "component": "Button",
+          "child": "submitLabel",
+          "action": {
+            "event": {
+              "name": "greet",
+              "context": {
+                "name": {
+                  "@path": "/form/name"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "submitLabel",
+          "component": "Text",
+          "text": "Send"
+        }
+      ],
+      "dataModel": {
+        "form": {
+          "name": "Olena"
+        }
+      }
+    }
+  }
+]

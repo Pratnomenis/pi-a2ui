@@ -1,0 +1,86 @@
+{
+  "name": "@pratnomenis/pi-a2ui",
+  "version": "0.1.0",
+  "description": "Native terminal A2UI 1.0 surfaces and reactive forms for Pi Coding Agent",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "keywords": [
+    "pi-package",
+    "a2ui",
+    "terminal",
+    "pi-extension"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "files": [
+    "src",
+    "dist",
+    "schemas",
+    "catalogs",
+    "examples",
+    "skills",
+    "assets/confirmation.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "dev": "pi -e ./src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint --max-warnings 0 .",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\" \"*.config.{ts,mjs}\" \".prettierrc.json\" \"package.json\" \"tsconfig*.json\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\" \"*.config.{ts,mjs}\" \".prettierrc.json\" \"package.json\" \"tsconfig*.json\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run tests/integration",
+    "test:conformance": "vitest run tests/conformance",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build",
+    "pack:check": "node scripts/pack-check.mjs",
+    "test:pi": "node scripts/pi-smoke.mjs",
+    "bench": "node --import tsx scripts/bench.ts",
+    "catalog:generate": "node scripts/catalog.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.9.1 <2",
+    "@earendil-works/pi-tui": ">=1.9.1 <2",
+    "typebox": "^1.1.24"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.9.1",
+    "@earendil-works/pi-tui": "1.9.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.10.1",
+    "@vitest/coverage-v8": "4.1.12",
+    "eslint": "10.16.0",
+    "globals": "16.5.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typebox": "1.1.24",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "4.1.12"
+  }
+}

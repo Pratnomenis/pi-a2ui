@@ -1,0 +1,105 @@
+{
+  "protocolVersion": "1.0",
+  "catalogId": "urn:pi-a2ui:terminal:1.0",
+  "components": [
+    {
+      "name": "Text",
+      "support": "terminal",
+      "notes": "plain text/caption theme; Markdown syntax displayed literally"
+    },
+    {
+      "name": "Image",
+      "support": "text fallback",
+      "notes": "no fetching, drawing or playback"
+    },
+    {
+      "name": "Icon",
+      "support": "text fallback",
+      "notes": "no fetching, drawing or playback"
+    },
+    {
+      "name": "Video",
+      "support": "text fallback",
+      "notes": "no fetching, drawing or playback"
+    },
+    {
+      "name": "AudioPlayer",
+      "support": "text fallback",
+      "notes": "no fetching, drawing or playback"
+    },
+    {
+      "name": "Row",
+      "support": "terminal",
+      "notes": "stacks below 24 columns per child; unweighted button groups pack by content; direct buttons use local directional focus"
+    },
+    {
+      "name": "Column",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "List",
+      "support": "terminal",
+      "notes": "repeated-child layout; no automatic bullets or numbering"
+    },
+    {
+      "name": "Card",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "Tabs",
+      "support": "terminal",
+      "notes": "visible keyboard focus; Left/Right switches the active panel"
+    },
+    {
+      "name": "Modal",
+      "support": "terminal",
+      "notes": "in-screen focus-trapped dialog"
+    },
+    {
+      "name": "Divider",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "Button",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "TextField",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "CheckBox",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "ChoicePicker",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "Slider",
+      "support": "terminal",
+      "notes": ""
+    },
+    {
+      "name": "DateTimeInput",
+      "support": "terminal",
+      "notes": "editable ISO date/time text with validation; no calendar popup"
+    }
+  ],
+  "functions": [
+    "required",
+    "length",
+    "numeric",
+    "email",
+    "and",
+    "or",
+    "not"
+  ]
+}

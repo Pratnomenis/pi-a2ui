@@ -1,0 +1,59 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "confirmation",
+      "catalogId": "urn:pi-a2ui:terminal:1.0",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": ["title", "actions"]
+        },
+        {
+          "id": "actions",
+          "component": "Row",
+          "children": ["confirm", "cancel"]
+        },
+        {
+          "id": "title",
+          "component": "Text",
+          "text": "Continue with the proposed plan? This is agent-generated UI, not a Pi permission prompt."
+        },
+        {
+          "id": "confirm",
+          "component": "Button",
+          "child": "confirmLabel",
+          "action": {
+            "event": {
+              "name": "confirm",
+              "context": {}
+            }
+          }
+        },
+        {
+          "id": "confirmLabel",
+          "component": "Text",
+          "text": "Confirm"
+        },
+        {
+          "id": "cancel",
+          "component": "Button",
+          "child": "cancelLabel",
+          "action": {
+            "event": {
+              "name": "cancel",
+              "context": {}
+            }
+          }
+        },
+        {
+          "id": "cancelLabel",
+          "component": "Text",
+          "text": "Cancel"
+        }
+      ],
+      "dataModel": {}
+    }
+  }
+]

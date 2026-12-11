@@ -1,6 +1,7 @@
 import { type ExtensionAPI, VERSION as PI_VERSION } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
+import { sanitizeInlineText } from "../security/safety.js";
 import { A2uiController, type ToolDetails } from "./controller.js";
 import { registerDemoCommand } from "./demo.js";
 
@@ -88,7 +89,7 @@ export function register(pi: ExtensionAPI): void {
         ctx.ui.notify(result.details.message ?? "Cannot open A2UI surface", "error");
         return;
       }
-      if (id && controller.store.ids().includes(id))
+      if (id && controller.store.has(id))
         await controller.execute({ messages: [], surfaceId: id }, undefined, ctx);
     },
   });
@@ -100,12 +101,13 @@ export function register(pi: ExtensionAPI): void {
       switch (subcommand) {
         case "status":
         case "status --verbose": {
+          const surfaces = controller.store.ids().map(sanitizeInlineText).join(", ") || "none";
           const limits =
             subcommand === "status --verbose"
               ? `\nLimits ${JSON.stringify(controller.store.limits)}`
               : "";
           ctx.ui.notify(
-            `@pratnomenis/pi-a2ui 0.1.0 · Pi ${PI_VERSION} · A2UI 1.0 · ${controller.enabled ? "enabled" : "disabled"}\nCatalog urn:pi-a2ui:terminal:1.0 · 18 components (4 text fallbacks)\nMode ${ctx.mode} · surfaces ${controller.store.ids().join(", ") || "none"}\nEphemeral state; one interactive screen; no model credentials required by extension${limits}`,
+            `@pratnomenis/pi-a2ui 0.1.0 · Pi ${PI_VERSION} · A2UI 1.0 · ${controller.enabled ? "enabled" : "disabled"}\nCatalog urn:pi-a2ui:terminal:1.0 · 18 components (4 text fallbacks)\nMode ${ctx.mode} · surfaces ${surfaces}\nEphemeral state; one interactive screen; no model credentials required by extension${limits}`,
             "info",
           );
           break;

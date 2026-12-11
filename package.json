@@ -56,6 +56,7 @@
     "pack:check": "node scripts/pack-check.mjs",
     "test:pi": "node scripts/pi-smoke.mjs",
     "bench": "node --import tsx scripts/bench.ts",
+    "examples:generate": "node scripts/examples.mjs",
     "catalog:generate": "node scripts/catalog.mjs",
     "prepack": "npm run build"
   },

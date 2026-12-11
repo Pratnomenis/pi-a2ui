@@ -50,3 +50,7 @@ export function sanitizeText(text: string): string {
     .replace(/\t/g, "    ");
   /* eslint-enable no-control-regex */
 }
+
+export function sanitizeInlineText(text: string): string {
+  return sanitizeText(text).replace(/\n/g, " ");
+}

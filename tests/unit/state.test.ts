@@ -65,6 +65,18 @@ describe("safe official JSON Pointer bindings", () => {
 });
 
 describe("atomic independent surfaces", () => {
+  it("validates batches from direct callers before committing any changes", () => {
+    const store = new SurfaceStore({ maxPendingMessages: 2 });
+    store.apply([create()]);
+    const before = store.get("main");
+    const change = update("new", "/name");
+    expect(() => store.apply([change, { version: "0.8" }])).toThrow("Invalid A2UI 1.0 message");
+    expect(() => store.apply([change, update(JSON.parse('{"constructor":{}}'))])).toThrow(
+      "Unsafe property name",
+    );
+    expect(() => store.apply([change, change, change])).toThrow("Invalid message count");
+    expect(store.get("main")).toEqual(before);
+  });
   it("bounds retained secret classifications and rolls back excessive reclassification", () => {
     const field = (path: string) => ({
       id: "root",

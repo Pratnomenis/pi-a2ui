@@ -2,7 +2,7 @@ import type { ActionEvent, ComponentDefinition } from "../protocol/types.js";
 import { isRecord } from "../protocol/types.js";
 import { validateEvent } from "../protocol/validator.js";
 import { asText, resolve, setPath } from "../state/data-binding.js";
-import type { Surface } from "../state/surface-store.js";
+import type { Surface } from "../state/surface.js";
 
 export interface InteractionResult {
   status: "action" | "cancelled";

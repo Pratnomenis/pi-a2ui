@@ -18,6 +18,26 @@ const setup = (components: ComponentDefinition[], data: Record<string, unknown> 
 };
 
 describe("interactive edge cases", () => {
+  it.each(["TextField", "DateTimeInput"])(
+    "keeps missing %s bindings and waiting state intact during cursor navigation",
+    (component) => {
+      const { store, renderer } = setup([
+        { id: "root", component, label: "Input", value: { "@path": "/entry" } },
+      ]);
+      try {
+        store.setLifecycle("main", "waiting");
+        const before = store.get("main");
+        for (const key of ["\x1b[D", "\x1b[C", "\x1b[H", "\x1b[F", "\x7f", "\x1b[3~"])
+          renderer.handleInput(key);
+        expect(store.get("main")).toEqual(before);
+        renderer.handleInput("2026-12-11");
+        expect(store.get("main").data).toEqual({ entry: "2026-12-11" });
+        expect(store.get("main").lifecycle).toBe("waiting");
+      } finally {
+        renderer.dispose();
+      }
+    },
+  );
   it("buffers empty bracketed paste start safely and supports multiline grapheme edits", () => {
     const control = new TextControl();
     control.input("\x1b[200~", true);

@@ -1,52 +1,68 @@
 # pi-a2ui
 
-**Interactive forms for the Pi coding agent, right in your terminal.** Choose a test runner, configure CI, or review a plan with the keyboard. When you submit a form, Pi receives your choices as structured data and can use them in the next step.
+Fill out forms and review choices inside the [Pi coding agent](https://pi.dev/) terminal. The agent can ask several related questions in one form and use your answers in its next step. For example, you can choose Node versions, operating systems and a test runner before Pi writes a CI workflow.
 
-![Terminal confirmation form with Confirm and Cancel buttons](assets/confirmation.svg)
+![A terminal form with Confirm and Cancel buttons and keyboard shortcuts](assets/confirmation.svg)
 
 ## Install
 
-Requires Node.js 22.19 or later. Tested with Pi 1.9.1.
+Use Node.js 22.19 or later. The tested Pi version is 1.9.1.
 
 ```sh
 pi install git:github.com/Pratnomenis/pi-a2ui
 ```
 
-Start Pi, or enter `/reload` in an existing session.
+Start Pi or run `/reload` in an open session. Enter `/pi-a2ui status` to check that the extension is enabled and the mode is `tui`.
 
-## Try your first form
+## Try a form without a model
 
-Enter this command in Pi:
+1. Enter `/a2ui-demo configuration` in Pi.
+2. Edit the project name. Press **Tab** to reach **Add CI** and **Space** to toggle it.
+3. Move to **Submit** and press **Enter**. The demo prints the `configure` action and your submitted settings.
 
-```text
-/a2ui-demo configuration
-```
+The demo only displays your choices. Starting any demo clears the other forms and widgets in the current session.
 
-Change the project name, press **Tab** to move between fields, then focus **Submit** and press **Enter**. The demo shows the `configure` action and the values you submitted. You can try it before configuring a model.
+## Ask the agent for a form
 
-To use a form during a coding task, ask Pi:
+With a model configured, try this prompt in Pi.
 
-> Before you set up CI, show me a form to choose the Node versions, operating systems, and whether to collect coverage.
+> Before you write the CI workflow, ask me to choose the Node versions, runner operating systems and coverage settings in a form.
 
-The bundled `a2ui-collaboration` skill helps the agent decide when a form is useful. To request it explicitly, start your message with `/skill:a2ui-collaboration`.
+The bundled `a2ui-collaboration` skill helps the agent decide when a form fits the task. To request it directly, start your prompt with `/skill:a2ui-collaboration`.
 
-## Work with forms and widgets
+The agent receives one action per interactive call. Editing a field stays local until you submit. A later step can reopen the form with your edits. **Keep passwords and API keys out of forms.** Pi may retain tool inputs and results in its history. [How the extension handles data](SECURITY.md)
 
-| In Pi | What happens |
+## Keyboard controls
+
+| Key | Action |
 | --- | --- |
-| `/a2ui-demo collaboration` | Fill out a CI questionnaire and inspect the submitted answers. |
-| `/a2ui-demo dashboard` | Display a dashboard while keeping the editor available. |
-| `/a2ui-open dashboard` | Open the full dashboard. Scroll with **Page Up** and **Page Down**, then press **Esc** to return. |
-| `/a2ui-close dashboard` | Remove the dashboard widget. |
+| Tab / Shift+Tab | Move to the next or previous control |
+| Arrow keys | Move within choices or button groups, switch tabs or adjust a slider |
+| Enter / Space | Activate a button, select a choice or toggle a checkbox |
+| Page Up / Page Down | Scroll a long form or viewer |
+| Esc | Close a dialog, leave a viewer or cancel an active form |
 
-Use `/pi-a2ui` for help or `/pi-a2ui status` to see the session mode and active surfaces.
+The bottom of the screen shows shortcuts for the focused control. A button labeled **Cancel** can send an action defined by the form. Use **Esc** to leave a form without submitting an action.
 
-## A2UI support
+## Forms and widgets
 
-The extension renders A2UI 1.0 messages with Pi’s native terminal components. The terminal catalog includes text fields, choices, checkboxes, buttons, lists, tabs, dialogs, sliders and date/time input. Media components have text fallbacks. Interactive forms require terminal mode and keep their state for the current session.
+A widget stays visible while you use the editor. Run `/a2ui-demo dashboard`, then `/a2ui-open dashboard` to scroll through a read-only view. Press **Esc** to return to the widget.
 
-- [Example forms](examples/)
-- [Supported terminal components](catalogs/support.json)
-- [Contributing](CONTRIBUTING.md)
+| Command | Purpose |
+| --- | --- |
+| `/a2ui-demo collaboration` | Try a CI questionnaire and inspect the action sent on submission |
+| `/a2ui-demo wizard` | Step through a two-page form |
+| `/pi-a2ui status --verbose` | Show active surface IDs, session settings and limits |
+| `/a2ui-open <id>` | Open a read-only viewer for a surface |
+| `/a2ui-close <id>` | Remove that surface and its stored values |
+| `/a2ui-close` | Clear all surfaces in the session |
+| `/pi-a2ui disable` | Clear surfaces and disable the extension for this session |
+| `/pi-a2ui enable` | Enable the extension again |
 
-Licensed under [Apache 2.0](LICENSE). Upstream notices are in [NOTICE](NOTICE).
+## Compatibility
+
+The extension renders A2UI 1.0 with Pi's native terminal controls. Interactive forms require terminal mode. Print, JSON and RPC modes can return text previews. Images, icons, video and audio appear as text. Date and time fields accept typed values.
+
+The terminal catalog uses `urn:pi-a2ui:terminal:1.0`. See the [component support list](catalogs/support.json), [example messages](examples/) and [complete tool input](skills/a2ui-collaboration/clarification.json).
+
+[Contributing](https://github.com/Pratnomenis/pi-a2ui/blob/main/CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache 2.0 license](LICENSE) · [Attributions](NOTICE)

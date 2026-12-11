@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Ajv2020, type ErrorObject, type ValidateFunction } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { type Configuration, defaults } from "../config/configuration.js";
 import { assertSafeJson } from "../security/safety.js";
 import { type DiagnosticIdentity, fail } from "./errors.js";
 import { type Event, isRecord, type Message } from "./types.js";
@@ -107,8 +108,7 @@ function invalidMessage(value: unknown): never {
   );
 }
 
-export function validateMessage(value: unknown): Message {
-  assertSafeJson(value);
+function validateMessageSchema(value: unknown): Message {
   if (!incoming(value)) invalidMessage(value);
   const message = value as Message;
   const components =
@@ -135,6 +135,29 @@ export function validateMessage(value: unknown): Message {
     }
   }
   return message;
+}
+
+export function validateMessage(value: unknown): Message {
+  assertSafeJson(value);
+  return validateMessageSchema(value);
+}
+
+export function validateMessages(values: unknown, limits: Configuration): Message[] {
+  if (!Array.isArray(values)) fail("VALIDATION_FAILED", "Expected an A2UI message batch");
+  if (!values.length || values.length > limits.maxPendingMessages)
+    fail("RESOURCE_LIMIT", "Invalid message count");
+  const needsEnvelopeBudget =
+    limits.maxMessageBytes > defaults.maxMessageBytes ||
+    limits.maxJsonDepth > defaults.maxJsonDepth ||
+    limits.maxNodes > defaults.maxNodes;
+  // Keep the default per-envelope caps when a caller raises the batch budget.
+  if (needsEnvelopeBudget)
+    for (let index = 0; index < values.length; index++) assertSafeJson(values[index]);
+  assertSafeJson(values, limits);
+  const messages: Message[] = [];
+  for (let index = 0; index < values.length; index++)
+    messages.push(validateMessageSchema(values[index]));
+  return messages;
 }
 export function validateEvent(value: unknown): Event {
   assertSafeJson(value);

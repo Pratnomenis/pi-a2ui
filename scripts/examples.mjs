@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+import { format } from "prettier";
 
 const text = (id, value) => ({ id, component: "Text", text: value });
 const button = (id, label, name, context = {}) => [
@@ -186,17 +187,24 @@ const examples = {
     ]),
   ],
 };
+examples["wizard-step2"] = [
+  {
+    version: "1.0",
+    updateComponents: {
+      surfaceId: "wizard",
+      components: [
+        { id: "root", component: "Column", children: ["title", "finish"] },
+        text("title", "Step 2 of 2"),
+        ...button("finish", "Finish", "finish", { name: { "@path": "/form/name" } }),
+      ],
+    },
+  },
+];
+examples.invalid = { version: "0.8", createSurface: { surfaceId: "invalid" } };
+
 mkdirSync("examples", { recursive: true });
-for (const [name, payload] of Object.entries(examples))
-  writeFileSync(`examples/${name}.json`, `${JSON.stringify(payload, null, 2)}\n`);
-writeFileSync(
-  "examples/wizard-step2.json",
-  `${JSON.stringify([{ version: "1.0", updateComponents: { surfaceId: "wizard", components: [{ id: "root", component: "Column", children: ["title", "finish"] }, text("title", "Step 2 of 2"), ...button("finish", "Finish", "finish", { name: { "@path": "/form/name" } })] } }], null, 2)}\n`,
-);
-writeFileSync(
-  "examples/invalid.json",
-  `${JSON.stringify({ version: "0.8", createSurface: { surfaceId: "invalid" } }, null, 2)}\n`,
-);
-console.log(
-  "Generated nine deterministic examples + wizard step 2 + intentionally invalid recovery input",
-);
+for (const [name, payload] of Object.entries(examples)) {
+  const json = await format(JSON.stringify(payload, null, 2), { parser: "json", printWidth: 100 });
+  writeFileSync(`examples/${name}.json`, json);
+}
+console.log(`Generated ${Object.keys(examples).length} examples`);

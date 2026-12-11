@@ -5,7 +5,7 @@
   "title": "Pi A2UI Terminal Catalog",
   "description": "Unified catalog of basic A2UI components and functions.",
   "catalogId": "urn:pi-a2ui:terminal:1.0",
-  "instructions": "Native terminal UI. No resource downloads, browser media, permission grants or external commands. Use JSON Pointer bindings, root ID root, short labels and Columns for narrow screens. Text supports plain text and caption theme; Markdown syntax is displayed literally. Image, Video, AudioPlayer and SVG icons use text fallbacks. Functions are limited to the declared validators and boolean combinators. Use the a2ui tool once per action, then update/reopen.",
+  "instructions": "Native terminal UI. No resource downloads, browser media, permission grants or external commands. Use JSON Pointer bindings, root ID root, short labels and Columns for narrow screens. Text supports plain text and caption theme; Markdown syntax is displayed literally. Image, Video, AudioPlayer and SVG icons use text fallbacks. Functions are limited to the declared validators and boolean combinators. Use the pi-a2ui tool once per action, then update/reopen.",
   "components": {
     "Text": {
       "type": "object",

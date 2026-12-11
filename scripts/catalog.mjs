@@ -8,7 +8,7 @@ catalog.$id = catalogId;
 catalog.catalogId = catalogId;
 catalog.title = "Pi A2UI Terminal Catalog";
 catalog.instructions =
-  "Native terminal UI. No resource downloads, browser media, permission grants or external commands. Use JSON Pointer bindings, root ID root, short labels and Columns for narrow screens. Text supports plain text and caption theme; Markdown syntax is displayed literally. Image, Video, AudioPlayer and SVG icons use text fallbacks. Functions are limited to the declared validators and boolean combinators. Use the a2ui tool once per action, then update/reopen.";
+  "Native terminal UI. No resource downloads, browser media, permission grants or external commands. Use JSON Pointer bindings, root ID root, short labels and Columns for narrow screens. Text supports plain text and caption theme; Markdown syntax is displayed literally. Image, Video, AudioPlayer and SVG icons use text fallbacks. Functions are limited to the declared validators and boolean combinators. Use the pi-a2ui tool once per action, then update/reopen.";
 for (const name of ["Row", "Column"]) catalog.components[name].properties.justify.enum = ["start"];
 catalog.components.Column.properties.align.enum = ["start", "stretch"];
 for (const trait of catalog.components.ChoicePicker.allOf)

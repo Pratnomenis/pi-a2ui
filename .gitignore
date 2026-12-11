@@ -11,3 +11,11 @@ artifacts/
 /docs/
 /IMPLEMENTATION_PLAN.md
 /plan.md
+/AGENTS.md
+/release-artifacts/
+*.cast
+*.ansi
+__pycache__/
+*.pyc
+*.tsbuildinfo
+.eslintcache

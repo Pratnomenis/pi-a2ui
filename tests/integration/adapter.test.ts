@@ -304,6 +304,34 @@ describe("Pi adapter workflows", () => {
     c.clear(h.ctx);
     expect(statuses.get("a2ui-debug")).toBeUndefined();
   });
+  it("removes the abort listener once when Pi disposes the screen before returning", async () => {
+    const controller = new A2uiController();
+    const { signal } = new AbortController();
+    const remove = vi.spyOn(signal, "removeEventListener");
+    const result = await controller.execute(
+      { messages: [create()], interact: true },
+      signal,
+      host().ctx,
+    );
+    expect(result.details.reason).toBe("escape");
+    expect(remove).toHaveBeenCalledExactlyOnceWith("abort", expect.any(Function));
+  });
+  it("reads one surface snapshot for a preview and none for a widget invalidation", async () => {
+    const controller = new A2uiController();
+    const read = vi.spyOn(controller.store, "get");
+    const { ctx, widgets } = host();
+    await controller.execute({ messages: [create()] }, undefined, ctx);
+    expect(read).toHaveBeenCalledTimes(1);
+    const factory = widgets.get("a2ui:main");
+    if (typeof factory !== "function") throw new Error("Missing widget");
+    const widget = factory({}, ctx.ui.theme) as TerminalRenderer;
+    try {
+      controller.store.apply([update(1, "/count")]);
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      widget.dispose();
+    }
+  });
   it("busy guard, abort, timeout and session clearing resolve active interaction exactly once", async () => {
     const c = new A2uiController();
     const h = waitingHost();
@@ -326,6 +354,25 @@ describe("Pi adapter workflows", () => {
     c.clear(h.ctx);
     expect((await reset).details.status).toBe("cancelled");
   });
+  it.each(["setWidget", "setStatus"] as const)(
+    "releases terminal ownership after %s throws during interactive setup",
+    async (method) => {
+      const controller = new A2uiController();
+      const { ctx } = host();
+      vi.spyOn(ctx.ui, method).mockImplementationOnce(() => {
+        throw new Error("UI setup failed");
+      });
+      const failed = await controller.execute(
+        { messages: [create()], interact: true },
+        undefined,
+        ctx,
+      );
+      expect(failed.details).toMatchObject({ status: "error", code: "INTERNAL_ERROR" });
+      expect(
+        (await controller.execute({ messages: [], interact: true }, undefined, ctx)).details,
+      ).toMatchObject({ status: "cancelled", reason: "escape" });
+    },
+  );
   it("returns static fallback in print/RPC and refuses unavailable mandatory interaction", async () => {
     for (const mode of ["print", "rpc", "json"]) {
       const c = new A2uiController();

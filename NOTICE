@@ -1,7 +1,26 @@
 pi-a2ui
 Copyright 2026 pi-a2ui contributors.
-Licensed under the Apache License, Version 2.0.
+Licensed under the Apache License, Version 2.0. See LICENSE.
 
-This distribution includes unmodified A2UI specification schemas and the Basic Catalog from https://github.com/a2ui-project/a2ui at commit 0cad6bca02b2adf1a9a9b87c664caff4fd0bb357, licensed Apache-2.0. Source-file SHA-256 provenance is in schemas/provenance.json. The terminal catalog is a derived restricted catalog with its own identifier.
+A2UI 1.0
+--------
 
-Pi Coding Agent and Pi TUI are host-provided peer dependencies; they are not bundled as a separate runtime. Their upstream licenses apply independently.
+This project includes unmodified A2UI schemas in schemas/v1_0/ and the
+Basic Catalog in catalogs/basic-v1.json. The source repository also
+includes upstream conformance fixtures in tests/fixtures/official/.
+
+Upstream project: https://github.com/a2ui-project/a2ui
+Source revision: 0cad6bca02b2adf1a9a9b87c664caff4fd0bb357
+License: Apache License, Version 2.0
+SHA-256 checksums: schemas/provenance.json
+
+The pi-a2ui contributors derived catalogs/terminal-v1.json from the Basic
+Catalog. It restricts layout options, choice display styles and functions
+to the terminal implementation and uses the identifier
+urn:pi-a2ui:terminal:1.0.
+
+Dependencies
+------------
+
+Pi Coding Agent, Pi TUI and TypeBox are peer dependencies. npm installs
+Ajv and ajv-formats separately. Each dependency carries its own license.

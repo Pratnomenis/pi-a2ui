@@ -10,7 +10,7 @@ import {
 import { sanitizeText } from "../security/safety.js";
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-export const graphemes = (value: string): string[] =>
+const graphemes = (value: string): string[] =>
   [...segmenter.segment(value)].map((part) => part.segment);
 /** Grapheme editor used instead of Input to preserve cursor on external updates and mask secrets. */
 export class TextControl {

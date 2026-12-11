@@ -1,8 +1,8 @@
 import { Key, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import { type ComponentDefinition, isRecord } from "../protocol/types.js";
-import type { ComponentHandler, RenderContext } from "../renderer/context.js";
+import type { ComponentHandler, InputOutcome, RenderContext } from "../renderer/context.js";
 import { border, horizontal, lines, vertical } from "../renderer/layout.js";
-import { asBoolean } from "../state/data-binding.js";
+import { asBoolean, asText } from "../state/data-binding.js";
 
 export class ComponentRegistry {
   private handlers = new Map<string, ComponentHandler>();
@@ -19,11 +19,11 @@ export class ComponentRegistry {
     return [...this.handlers.keys()];
   }
 }
-function layout(component: ComponentDefinition, ctx: RenderContext, horizontalLayout: boolean) {
-  const children = ctx.children(component.children);
+function layout(component: ComponentDefinition, context: RenderContext, horizontalLayout: boolean) {
+  const children = context.children(component.children);
   const count = children.length;
   const gap = count > 1 ? 1 : 0;
-  const stacked = !horizontalLayout || ctx.width < 24 * count;
+  const stacked = !horizontalLayout || context.width < 24 * count;
   const groupButtons = (frame: ReturnType<typeof vertical>) => {
     if (component.component !== "Row") return frame;
     return {
@@ -34,7 +34,7 @@ function layout(component: ComponentDefinition, ctx: RenderContext, horizontalLa
           ? {
               ...target,
               navigation: {
-                group: ctx.key,
+                group: context.key,
                 direction: stacked ? ("vertical" as const) : ("horizontal" as const),
               },
             }
@@ -44,11 +44,15 @@ function layout(component: ComponentDefinition, ctx: RenderContext, horizontalLa
   };
   if (stacked)
     return groupButtons(
-      vertical(children.map((child) => ctx.child(child.id, ctx.width, child.scope, child.index))),
+      vertical(
+        children.map((child) =>
+          context.child(child.id, { scope: child.scope, index: child.index }),
+        ),
+      ),
     );
-  const available = ctx.width - gap * Math.max(0, count - 1);
+  const available = context.width - gap * Math.max(0, count - 1);
   const weights = children.map((child) =>
-    Number(ctx.surface.components.get(child.id)?.weight ?? 1),
+    Number(context.surface.components.get(child.id)?.weight ?? 1),
   );
   const sum = weights.reduce((a, b) => a + b, 0) || 1;
   const widths = weights.map((weight) => Math.max(1, Math.floor((available * weight) / sum)));
@@ -56,12 +60,16 @@ function layout(component: ComponentDefinition, ctx: RenderContext, horizontalLa
     widths[widths.length - 1] =
       (widths[widths.length - 1] ?? 1) + available - widths.reduce((a, b) => a + b, 0);
   const frames = children.map((child, index) =>
-    ctx.child(child.id, widths[index], child.scope, child.index),
+    context.child(child.id, {
+      width: widths[index] ?? context.width,
+      scope: child.scope,
+      index: child.index,
+    }),
   );
   const compact =
     component.component === "Row" &&
     children.every((child) => {
-      const definition = ctx.surface.components.get(child.id);
+      const definition = context.surface.components.get(child.id);
       return definition?.component === "Button" && definition.weight === undefined;
     });
   const rowWidths = compact
@@ -71,230 +79,298 @@ function layout(component: ComponentDefinition, ctx: RenderContext, horizontalLa
     : widths;
   return groupButtons(horizontal(frames, rowWidths, gap, component.align));
 }
-function field(component: ComponentDefinition, ctx: RenderContext) {
-  ctx.control.text.sync(ctx.text(component.value));
-  const content = ctx.control.text.render(
-    ctx.width,
-    ctx.focused,
+function field(
+  component: ComponentDefinition,
+  context: RenderContext,
+  errors = context.errors(component),
+) {
+  context.control.text.sync(context.text(component.value));
+  const content = context.control.text.render(
+    context.width,
+    context.focused,
     component.variant === "obscured",
-    ctx.text(component.placeholder),
+    context.text(component.placeholder),
   );
-  return ctx.target(
+  return context.target(
     vertical([
-      lines(label(component, ctx), ctx.width),
+      lines(label(component, context), context.width),
       { lines: content, targets: [] },
       lines(
         isRecord(component["@accessibility"])
-          ? ctx.text(component["@accessibility"].description)
+          ? context.text(component["@accessibility"].description)
           : "",
-        ctx.width,
+        context.width,
       ),
-      lines(ctx.errors(component).join("; "), ctx.width),
+      lines(errors.join("; "), context.width),
     ]),
     component,
   );
 }
 function label(
   component: ComponentDefinition,
-  ctx: RenderContext,
+  context: RenderContext,
   inferred: unknown = component.label,
 ): string {
   const attrs = component["@accessibility"];
-  return ctx.text(isRecord(attrs) ? (attrs.label ?? inferred) : inferred);
+  return context.text(isRecord(attrs) ? (attrs.label ?? inferred) : inferred);
 }
-function inputField(component: ComponentDefinition, data: string, ctx: RenderContext) {
-  ctx.control.text.sync(ctx.text(component.value));
-  const handled = ctx.control.text.input(data, component.variant === "longText");
-  return { handled, ...(handled ? { value: ctx.control.text.value } : {}) };
+function inputField(
+  component: ComponentDefinition,
+  data: string,
+  context: RenderContext,
+): InputOutcome | undefined {
+  context.control.text.sync(context.text(component.value));
+  const before = context.control.text.value;
+  if (!context.control.text.input(data, component.variant === "longText")) return;
+  const value = context.control.text.value;
+  return value === before ? { kind: "redraw" } : { kind: "edit", value };
 }
-function options(component: ComponentDefinition, ctx: RenderContext): Record<string, unknown>[] {
+function dateField(component: ComponentDefinition, context: RenderContext) {
+  const errors = context.errors(component);
+  const input = asText(context.value(component.value));
+  const date = component.enableDate === true;
+  const time = component.enableTime === true;
+  const datePart = input.slice(0, 10);
+  const parsedDate = Date.parse(datePart);
+  const validDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(datePart) &&
+    Number.isFinite(parsedDate) &&
+    new Date(parsedDate).toISOString().slice(0, 10) === datePart;
+  const valid =
+    !input ||
+    (date && time
+      ? validDate && Number.isFinite(Date.parse(input))
+      : date
+        ? input.length === 10 && validDate
+        : !time || /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input));
+  const min = asText(context.value(component.min));
+  const max = asText(context.value(component.max));
+  if (!valid || (min && input < min) || (max && input > max))
+    errors.push("Invalid date/time or outside allowed range");
+  return field(component, context, errors);
+}
+function options(
+  component: ComponentDefinition,
+  context: RenderContext,
+): Record<string, unknown>[] {
   return (Array.isArray(component.options) ? component.options : [])
     .filter(isRecord)
     .filter((option) =>
-      ctx.text(option.label).toLocaleLowerCase().includes(ctx.control.filter.toLocaleLowerCase()),
+      context
+        .text(option.label)
+        .toLocaleLowerCase()
+        .includes(context.control.filter.toLocaleLowerCase()),
     )
-    .slice(0, ctx.maxListItems);
+    .slice(0, context.maxListItems);
 }
 export function defaultRegistry(): ComponentRegistry {
   const registry = new ComponentRegistry();
   registry.register("Text", {
-    render: (c, x) =>
-      lines(x.style(c.variant === "caption" ? "dim" : "text", x.text(c.text)), x.width),
+    render: (component, context) =>
+      lines(
+        context.style(
+          component.variant === "caption" ? "dim" : "text",
+          context.text(component.text),
+        ),
+        context.width,
+      ),
   });
   for (const name of ["Image", "Video", "AudioPlayer"])
     registry.register(name, {
-      render: (c, x) =>
+      render: (component, context) =>
         lines(
-          `[${name}: ${x.text(c.description) || x.text(c.url)} · no external loading]`,
-          x.width,
+          `[${name}: ${context.text(component.description) || context.text(component.url)} · no external loading]`,
+          context.width,
         ),
     });
   registry.register("Icon", {
-    render: (c, x) =>
+    render: (component, context) =>
       lines(
-        `[${isRecord(c.name) && "svgPath" in c.name ? "custom icon" : x.text(c.name)}]`,
-        x.width,
+        `[${isRecord(component.name) && "svgPath" in component.name ? "custom icon" : context.text(component.name)}]`,
+        context.width,
       ),
   });
   registry.register("Divider", {
-    render: (c, x) => lines(c.axis === "vertical" ? "│" : "─".repeat(x.width), x.width),
+    render: (component, context) =>
+      lines(component.axis === "vertical" ? "│" : "─".repeat(context.width), context.width),
   });
-  registry.register("Column", { render: (c, x) => layout(c, x, false) });
-  registry.register("Row", { render: (c, x) => layout(c, x, true) });
-  registry.register("List", { render: (c, x) => layout(c, x, c.direction === "horizontal") });
+  registry.register("Column", {
+    render: (component, context) => layout(component, context, false),
+  });
+  registry.register("Row", { render: (component, context) => layout(component, context, true) });
+  registry.register("List", {
+    render: (component, context) =>
+      layout(component, context, component.direction === "horizontal"),
+  });
   registry.register("Card", {
-    render: (c, x) =>
-      border(x.child(String(c.child), x.width >= 4 ? x.width - 2 : x.width), x.width),
+    render: (component, context) =>
+      border(
+        context.child(String(component.child), {
+          width: context.width >= 4 ? context.width - 2 : context.width,
+        }),
+        context.width,
+      ),
   });
   registry.register("Button", {
-    render: (c, x) => {
-      const child = x.child(String(c.child), Math.max(1, x.width - 4));
-      const errors = x.errors(c);
+    render: (component, context) => {
+      const child = context.child(String(component.child), {
+        width: Math.max(1, context.width - 4),
+      });
+      const errors = context.errors(component);
       const content = lines(
-        `${x.focused ? ">" : " "}[ ${label(c, x, child.lines.join(" "))} ]${errors.length ? " (disabled)" : ""}`,
-        x.width,
+        `${context.focused ? ">" : " "}[ ${label(component, context, child.lines.join(" "))} ]${errors.length ? " (disabled)" : ""}`,
+        context.width,
       );
-      content.lines = content.lines.map((line) => x.style(x.focused ? "accent" : "text", line));
+      content.lines = content.lines.map((line) =>
+        context.style(context.focused ? "accent" : "text", line),
+      );
       return vertical([
-        errors.length ? content : x.target(content, c),
-        lines(errors.join("; "), x.width),
+        errors.length ? content : context.target(content, component),
+        lines(errors.join("; "), context.width),
       ]);
     },
     hint: () => "Enter/Space act",
-    input: () => ({ handled: true, action: true }),
+    input: (_component, data) =>
+      matchesKey(data, Key.enter) || matchesKey(data, Key.space) ? { kind: "action" } : undefined,
   });
-  const fieldHint = (c: ComponentDefinition) =>
-    `←/→ cursor · Type to edit${c.variant === "longText" ? " · Enter newline" : ""}`;
+  const fieldHint = (component: ComponentDefinition) =>
+    `←/→ cursor · Type to edit${component.variant === "longText" ? " · Enter newline" : ""}`;
   registry.register("TextField", { render: field, hint: fieldHint, input: inputField });
   registry.register("CheckBox", {
-    render: (c, x) =>
-      x.target(
+    render: (component, context) =>
+      context.target(
         vertical([
           lines(
-            `${x.focused ? ">" : " "}[${asBoolean(x.value(c.value)) ? "x" : " "}] ${label(c, x)}`,
-            x.width,
+            `${context.focused ? ">" : " "}[${asBoolean(context.value(component.value)) ? "x" : " "}] ${label(component, context)}`,
+            context.width,
           ),
-          lines(x.errors(c).join("; "), x.width),
+          lines(context.errors(component).join("; "), context.width),
         ]),
-        c,
+        component,
       ),
     hint: () => "Enter/Space toggle",
-    input: (c, data, x) => ({
-      handled: matchesKey(data, Key.space) || matchesKey(data, Key.enter),
-      value: !asBoolean(x.value(c.value)),
-    }),
+    input: (component, data, context) =>
+      matchesKey(data, Key.space) || matchesKey(data, Key.enter)
+        ? { kind: "edit", value: !asBoolean(context.value(component.value)) }
+        : undefined,
   });
   registry.register("ChoicePicker", {
-    render: (c, x) => {
-      const opts = options(c, x);
-      x.control.choice = Math.max(0, Math.min(x.control.choice, opts.length - 1));
-      const value = x.value(c.value);
+    render: (component, context) => {
+      const visibleOptions = options(component, context);
+      context.control.choice = Math.max(
+        0,
+        Math.min(context.control.choice, visibleOptions.length - 1),
+      );
+      const value = context.value(component.value);
       const selected = Array.isArray(value) ? value : [];
-      return x.target(
+      return context.target(
         vertical([
-          lines(label(c, x), x.width),
-          lines(c.filterable ? `Filter: ${x.control.filter}` : "", x.width),
-          ...opts.map((option, index) =>
+          lines(label(component, context), context.width),
+          lines(component.filterable ? `Filter: ${context.control.filter}` : "", context.width),
+          ...visibleOptions.map((option, index) =>
             lines(
-              `${x.focused && x.control.choice === index ? ">" : " "}[${selected.includes(option.value) ? "x" : " "}] ${x.text(option.label)}`,
-              x.width,
+              `${context.focused && context.control.choice === index ? ">" : " "}[${selected.includes(option.value) ? "x" : " "}] ${context.text(option.label)}`,
+              context.width,
             ),
           ),
-          lines(x.errors(c).join("; "), x.width),
+          lines(context.errors(component).join("; "), context.width),
         ]),
-        c,
+        component,
       );
     },
     hint: () => "↑/↓ choices · Enter/Space select",
-    input: (c, data, x) => {
-      const opts = options(c, x);
-      const state = x.control;
+    input: (component, data, context) => {
+      const visibleOptions = options(component, context);
+      const state = context.control;
       if (matchesKey(data, Key.up) || matchesKey(data, Key.left))
         state.choice = Math.max(0, state.choice - 1);
       else if (matchesKey(data, Key.down) || matchesKey(data, Key.right))
-        state.choice = Math.min(opts.length - 1, state.choice + 1);
+        state.choice = Math.min(visibleOptions.length - 1, state.choice + 1);
       else if (matchesKey(data, Key.home)) state.choice = 0;
-      else if (matchesKey(data, Key.end)) state.choice = opts.length - 1;
+      else if (matchesKey(data, Key.end)) state.choice = visibleOptions.length - 1;
       else if (matchesKey(data, Key.enter) || matchesKey(data, Key.space)) {
-        const option = opts[state.choice];
-        if (!option) return { handled: true };
-        const current = x.value(c.value);
+        const option = visibleOptions[state.choice];
+        if (!option) return { kind: "redraw" };
+        const current = context.value(component.value);
         const selected = Array.isArray(current) ? current : [];
         return {
-          handled: true,
+          kind: "edit",
           value:
-            c.variant === "multipleSelection"
+            component.variant === "multipleSelection"
               ? selected.includes(option.value)
                 ? selected.filter((value) => value !== option.value)
                 : [...selected, option.value]
               : [option.value],
         };
-      } else if (c.filterable && matchesKey(data, Key.backspace))
+      } else if (component.filterable && matchesKey(data, Key.backspace))
         state.filter = state.filter.slice(0, -1);
-      else if (c.filterable && !data.includes("\x1b") && data.charCodeAt(0) >= 32)
-        state.filter += x.text(data);
-      else return { handled: false };
-      return { handled: true };
+      else if (component.filterable && !data.includes("\x1b") && data.charCodeAt(0) >= 32)
+        state.filter += context.text(data);
+      else return;
+      return { kind: "redraw" };
     },
   });
   registry.register("Slider", {
-    render: (c, x) =>
-      x.target(
+    render: (component, context) =>
+      context.target(
         vertical([
           lines(
-            `${x.focused ? ">" : " "}${label(c, x)} ${x.text(c.value)} [${c.min ?? 0}…${c.max}]`,
-            x.width,
+            `${context.focused ? ">" : " "}${label(component, context)} ${context.text(component.value)} [${component.min ?? 0}…${component.max}]`,
+            context.width,
           ),
-          lines(x.errors(c).join("; "), x.width),
+          lines(context.errors(component).join("; "), context.width),
         ]),
-        c,
+        component,
       ),
     hint: () => "←/→ adjust",
-    input: (c, data, x) => {
-      const min = Number(c.min ?? 0),
-        max = Number(c.max),
-        step = (max - min) / Number(c.steps ?? 100),
-        current = Number(x.value(c.value) ?? min);
+    input: (component, data, context) => {
+      const min = Number(component.min ?? 0),
+        max = Number(component.max),
+        step = (max - min) / Number(component.steps ?? 100),
+        current = Number(context.value(component.value) ?? min);
       const up = matchesKey(data, Key.right) || matchesKey(data, Key.up),
         down = matchesKey(data, Key.left) || matchesKey(data, Key.down);
       const home = matchesKey(data, Key.home),
         end = matchesKey(data, Key.end);
+      if (!up && !down && !home && !end) return;
       return {
-        handled: up || down || home || end,
+        kind: "edit",
         value: home ? min : end ? max : Math.max(min, Math.min(max, current + (up ? step : -step))),
       };
     },
   });
-  registry.register("DateTimeInput", { render: field, hint: fieldHint, input: inputField });
+  registry.register("DateTimeInput", { render: dateField, hint: fieldHint, input: inputField });
   registry.register("Tabs", {
-    render: (c, x) => {
-      const tabs = (Array.isArray(c.tabs) ? c.tabs : []).filter(isRecord);
-      x.control.tab = Math.min(x.control.tab, tabs.length - 1);
-      const header = x.target(
+    render: (component, context) => {
+      const tabs = (Array.isArray(component.tabs) ? component.tabs : []).filter(isRecord);
+      context.control.tab = Math.min(context.control.tab, tabs.length - 1);
+      const header = context.target(
         lines(
           tabs
             .map(
               (tab, index) =>
-                `${index === x.control.tab ? (x.focused ? ">[" : "[") : " "}${x.text(tab.title)}${index === x.control.tab ? "]" : " "}`,
+                `${index === context.control.tab ? (context.focused ? ">[" : "[") : " "}${context.text(tab.title)}${index === context.control.tab ? "]" : " "}`,
             )
             .join(" │ "),
-          x.width,
+          context.width,
         ),
-        c,
+        component,
       );
-      return vertical([header, x.child(String(tabs[x.control.tab]?.child ?? ""))]);
+      return vertical([header, context.child(String(tabs[context.control.tab]?.child ?? ""))]);
     },
     hint: () => "←/→ tabs",
-    input: (c, data, x) => {
-      const count = Array.isArray(c.tabs) ? c.tabs.length : 1;
-      const prev = matchesKey(data, Key.left),
+    input: (component, data, context) => {
+      const count = Array.isArray(component.tabs) ? component.tabs.length : 1;
+      const previous = matchesKey(data, Key.left),
         next = matchesKey(data, Key.right);
-      if (prev || next) x.control.tab = (x.control.tab + (next ? 1 : -1) + count) % count;
-      return { handled: prev || next };
+      if (!previous && !next) return;
+      context.control.tab = (context.control.tab + (next ? 1 : -1) + count) % count;
+      return { kind: "redraw" };
     },
   });
   registry.register("Modal", {
-    render: (c, x) => x.child(String(c.trigger), undefined, undefined, undefined, x.key),
+    render: (component, context) =>
+      context.child(String(component.trigger), { modal: context.key }),
   });
   return registry;
 }

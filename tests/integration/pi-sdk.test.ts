@@ -167,6 +167,19 @@ it("actual Pi SDK loads extension, executes tool, handles commands and shuts dow
         mode: "rpc",
         uiContext: { ...ui, notify: (message) => notifications.push(message) },
       });
+      const rawSurfaceId = "форма\x1b]0;fixture\x07\nрядок";
+      const surface = await tool.execute(
+        "surface-status",
+        { messages: [create(rawSurfaceId)] },
+        undefined,
+        undefined,
+        session.extensionRunner.createToolContext("surface-status", undefined),
+      );
+      expect(surface.details).toMatchObject({ status: "displayed" });
+      await session.prompt("/pi-a2ui status");
+      expect(notifications.at(-1)?.split("\n")[2]).toContain("форма рядок");
+      expect(notifications.at(-1)).not.toContain("\x1b");
+      expect(notifications.at(-1)).not.toContain("\x07");
       await session.prompt("/a2ui-demo collaboration");
       expect(actions).toHaveLength(1);
       expect(notifications.at(-1)).toContain("displayed");

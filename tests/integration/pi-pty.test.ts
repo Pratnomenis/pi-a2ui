@@ -73,7 +73,7 @@ it.skipIf(process.platform === "win32")(
   () => {
     const dir = mkdtempSync(join(tmpdir(), "pi-a2ui-record-test-"));
     try {
-      const file = join(dir, "demo.cast");
+      const file = join(dir, "artifacts", "demo.cast");
       const result = spawnSync(process.execPath, [resolve("scripts/record-demo.mjs"), file], {
         encoding: "utf8",
         timeout: 30_000,

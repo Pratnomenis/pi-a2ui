@@ -73,6 +73,25 @@ describe("official versioned schema boundary", () => {
     expect(() => p.finish()).toThrow();
     expect(() => parseMessages("not json")).toThrow();
   });
+  it("checks the whole batch budget and retains the envelope cap for larger batches", () => {
+    const first = create("first");
+    const second = create("second");
+    const options = { maxNodes: 15 };
+    expect(parseMessages([first], options)).toEqual([first]);
+    expect(parseMessages([second], options)).toEqual([second]);
+    expect(() => parseMessages([first, second], options)).toThrow("JSON complexity limit exceeded");
+
+    const dataModel = { deep: {} };
+    let node: Record<string, unknown> = dataModel.deep;
+    for (let index = 0; index < 65; index++) {
+      const child = {};
+      node.next = child;
+      node = child;
+    }
+    expect(() =>
+      parseMessages([create("deep", undefined, dataModel)], { maxJsonDepth: 100 }),
+    ).toThrow("JSON complexity limit exceeded");
+  });
 });
 
 describe("security limits and safe defaults", () => {

@@ -2,7 +2,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Configuration, configuration } from "../config/configuration.js";
 import type { InteractionResult } from "../events/action.js";
 import { A2uiError, fail } from "../protocol/errors.js";
-import { parseMessages } from "../protocol/parser.js";
+import { decodeMessages } from "../protocol/parser.js";
 import type { Event } from "../protocol/types.js";
 import { TerminalRenderer } from "../renderer/renderer.js";
 import { SurfaceStore } from "../state/surface-store.js";
@@ -77,88 +77,22 @@ export class A2uiController {
           "CAPABILITY_UNAVAILABLE",
           "Interactive A2UI requires Pi terminal mode; continue with ordinary text",
         );
-      const messages =
-        Array.isArray(input.messages) && input.messages.length === 0
-          ? []
-          : parseMessages(input.messages, this.store.limits);
-      const applied = messages.length ? this.store.apply(messages) : { changed: [], events: [] };
-      if (this.store.limits.debug && ctx.mode === "tui")
-        ctx.ui.setStatus("a2ui-debug", `A2UI · ${this.store.size} surfaces`);
-      for (const id of applied.changed)
-        if (!this.store.ids().includes(id) && ctx.mode === "tui")
-          ctx.ui.setWidget(`a2ui:${id}`, undefined);
+      const { changed, events } = this.applyMessages(input.messages, ctx);
       if (input.interact) {
-        const ids = this.store.ids();
-        const id = input.surfaceId ?? (ids.length === 1 ? ids[0] : undefined);
+        const id = input.surfaceId ?? (this.store.size === 1 ? this.store.ids()[0] : undefined);
         if (!id) fail("SURFACE_REQUIRED", "Specify surfaceId when more than one surface exists");
-        this.store.get(id);
-        this.busy = true;
-        ctx.ui.setWidget(`a2ui:${id}`, undefined);
-        ctx.ui.setStatus("pi-a2ui", "A2UI · waiting for input");
-        try {
-          const interaction = await ctx.ui.custom<InteractionResult>((tui, theme, _keys, done) => {
-            const renderer = new TerminalRenderer(this.store, id, {
-              mode: viewOnly ? "viewer" : "interactive",
-              redactData: viewOnly,
-              done,
-              requestRender: () => tui.requestRender(),
-              height: () => Math.max(3, tui.terminal.rows - 4),
-              style: (kind, text) => (this.store.limits.theme ? theme.fg(kind, text) : text),
-            });
-            this.active = renderer;
-            this.store.setLifecycle(id, "waiting");
-            const abort = () => renderer.cancel("agent-aborted");
-            signal?.addEventListener("abort", abort, { once: true });
-            const timeout = this.store.limits.interactionTimeoutMs
-              ? setTimeout(() => renderer.cancel("timeout"), this.store.limits.interactionTimeoutMs)
-              : undefined;
-            const dispose = renderer.dispose.bind(renderer);
-            renderer.dispose = () => {
-              signal?.removeEventListener("abort", abort);
-              if (timeout) clearTimeout(timeout);
-              dispose();
-            };
-            if (signal?.aborted) abort();
-            return renderer;
-          });
-          return this.result({ ...interaction, events: applied.events });
-        } finally {
-          this.active?.dispose();
-          this.active = undefined;
-          this.busy = false;
-          ctx.ui.setStatus("pi-a2ui", undefined);
-        }
-      }
-      const ids = input.surfaceId
-        ? [input.surfaceId]
-        : applied.changed.filter((id) => this.store.ids().includes(id));
-      const previews: string[] = [];
-      for (const id of ids) {
-        this.store.get(id);
-        const renderer = new TerminalRenderer(this.store, id, {
-          mode: "preview",
-          redactData: true,
+        const interaction = await this.openInteraction(id, ctx, {
+          signal,
+          mode: viewOnly ? "viewer" : "interactive",
         });
-        previews.push(...renderer.render(80));
-        renderer.dispose();
-        if (ctx.mode === "tui")
-          ctx.ui.setWidget(
-            `a2ui:${id}`,
-            (_tui, theme) =>
-              new TerminalRenderer(this.store, id, {
-                mode: "widget",
-                height: () => 10,
-                redactData: true,
-                style: (kind, text) => (this.store.limits.theme ? theme.fg(kind, text) : text),
-              }),
-          );
+        return this.result({ ...interaction, events });
       }
+      const ids = input.surfaceId ? [input.surfaceId] : changed.filter((id) => this.store.has(id));
+      const previews = ids.flatMap((id) => this.renderPreview(id, ctx));
       if (ctx.mode !== "tui" && !this.store.limits.fallback && ids.length)
         fail("CAPABILITY_UNAVAILABLE", "Text fallback disabled");
-      return this.result(
-        { status: "displayed", surfaceIds: this.store.ids(), events: applied.events },
-        `${JSON.stringify({ status: "displayed", surfaceIds: this.store.ids(), events: applied.events })}\n${previews.join("\n")}`,
-      );
+      const details: ToolDetails = { status: "displayed", surfaceIds: this.store.ids(), events };
+      return this.result(details, `${JSON.stringify(details)}\n${previews.join("\n")}`);
     } catch (error) {
       const known = error instanceof A2uiError;
       return this.result({
@@ -169,6 +103,83 @@ export class A2uiController {
       });
     }
   }
+  private applyMessages(messages: unknown, ctx: ExtensionContext) {
+    const applied =
+      Array.isArray(messages) && messages.length === 0
+        ? { changed: [], events: [] }
+        : this.store.apply(decodeMessages(messages, this.store.limits.maxMessageBytes));
+    if (ctx.mode === "tui") {
+      if (this.store.limits.debug)
+        ctx.ui.setStatus("a2ui-debug", `A2UI · ${this.store.size} surfaces`);
+      for (const id of applied.changed)
+        if (!this.store.has(id)) ctx.ui.setWidget(`a2ui:${id}`, undefined);
+    }
+    return applied;
+  }
+
+  private async openInteraction(
+    id: string,
+    ctx: ExtensionContext,
+    { signal, mode }: { signal: AbortSignal | undefined; mode: "viewer" | "interactive" },
+  ): Promise<InteractionResult> {
+    if (!this.store.has(id)) fail("INTEGRITY_ERROR", "Surface does not exist");
+    const abort = () => this.active?.cancel("agent-aborted");
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    this.busy = true;
+    try {
+      ctx.ui.setWidget(`a2ui:${id}`, undefined);
+      ctx.ui.setStatus("pi-a2ui", "A2UI · waiting for input");
+      return await ctx.ui.custom<InteractionResult>((tui, theme, _keys, done) => {
+        const renderer = new TerminalRenderer(this.store, id, {
+          mode,
+          done,
+          requestRender: () => tui.requestRender(),
+          height: () => Math.max(3, tui.terminal.rows - 4),
+          style: (kind, text) => (this.store.limits.theme ? theme.fg(kind, text) : text),
+        });
+        this.active = renderer;
+        this.store.setLifecycle(id, "waiting");
+        signal?.addEventListener("abort", abort, { once: true });
+        const { interactionTimeoutMs } = this.store.limits;
+        if (interactionTimeoutMs)
+          timeout = setTimeout(() => renderer.cancel("timeout"), interactionTimeoutMs);
+        if (signal?.aborted) abort();
+        return renderer;
+      });
+    } finally {
+      signal?.removeEventListener("abort", abort);
+      clearTimeout(timeout);
+      this.active?.dispose();
+      this.active = undefined;
+      this.busy = false;
+      ctx.ui.setStatus("pi-a2ui", undefined);
+    }
+  }
+
+  private renderPreview(id: string, ctx: ExtensionContext): string[] {
+    if (!this.store.has(id)) fail("INTEGRITY_ERROR", "Surface does not exist");
+    const renderer = new TerminalRenderer(this.store, id, { mode: "preview" });
+    try {
+      const preview = renderer.render(80);
+      if (ctx.mode === "tui") this.showWidget(id, ctx);
+      return preview;
+    } finally {
+      renderer.dispose();
+    }
+  }
+
+  private showWidget(id: string, ctx: ExtensionContext): void {
+    ctx.ui.setWidget(
+      `a2ui:${id}`,
+      (_tui, theme) =>
+        new TerminalRenderer(this.store, id, {
+          mode: "widget",
+          height: () => 10,
+          style: (kind, text) => (this.store.limits.theme ? theme.fg(kind, text) : text),
+        }),
+    );
+  }
+
   close(id: string | undefined, ctx: ExtensionContext): void {
     if (!id) {
       this.clear(ctx);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { piSmoke } from "./pi-smoke.mjs";
 
@@ -35,6 +35,7 @@ try {
     "Unredacted local paths remain; recording not safe for distribution",
   );
   assert(!text.includes("Error: No API key"), "Recording encountered a model prompt");
+  mkdirSync(dirname(recording), { recursive: true });
   writeFileSync(recording, `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`);
   console.log(`Recorded actual synthetic Pi workflow (local paths sanitized): ${recording}`);
 } finally {

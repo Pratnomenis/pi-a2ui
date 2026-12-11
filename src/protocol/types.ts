@@ -1,10 +1,9 @@
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface ComponentDefinition {
   id: string;
   component: string;
   [property: string]: unknown;
 }
-export interface SurfaceDefinition {
+interface SurfaceDefinition {
   surfaceId: string;
   catalogId?: string;
   sendDataModel?: boolean;
@@ -53,7 +52,6 @@ export type Event =
       };
     }
   | { version: "1.0"; error: { code: string; message: string; surfaceId: string; path?: string } };
-export const VERSION = "1.0";
 export const CATALOG_ID = "urn:pi-a2ui:terminal:1.0";
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -144,6 +144,7 @@ try:
         offset = send(b'x' + b'\t' * 7 + b'\r')
         wait_for('A2UI demo configuration: action', offset)
         wait_for('configure', offset)
+        wait_for('"ci": false', offset)
         print('PASS: quick start configuration submit', flush=True)
         command('/a2ui-demo wizard', 'Step 1 of 2')
         offset = send(b'\t\r')

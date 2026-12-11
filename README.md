@@ -22,7 +22,7 @@ Enter this command in Pi:
 /a2ui-demo configuration
 ```
 
-Change the project name, press **Tab** to move between fields, then focus **Submit** and press **Enter**. The demo reports the `configure` action. You can try it before configuring a model.
+Change the project name, press **Tab** to move between fields, then focus **Submit** and press **Enter**. The demo shows the `configure` action and the values you submitted. You can try it before configuring a model.
 
 To use a form during a coding task, ask Pi:
 

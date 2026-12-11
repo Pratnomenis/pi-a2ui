@@ -161,7 +161,10 @@ const examples = {
         ...button("open", "Open dialog", "ignored"),
         { id: "dialog", component: "Column", children: ["message", "done"] },
         text("message", "Focus stays inside this dialog. Escape returns to the trigger."),
-        ...button("done", "Done", "done"),
+        ...button("done", "Done", "done", {
+          priority: { "@path": "/priority" },
+          date: { "@path": "/date" },
+        }),
       ],
       { priority: 5, date: "2026-12-11" },
     ),

@@ -73,7 +73,11 @@ export function registerDemoCommand(pi: ExtensionAPI, controller: A2uiController
       const { status, code, event } = result.details;
       const outcome = code ? `${status} (${code})` : status;
       const action = event ? ` · ${event.action.name}` : "";
-      const eventPreview = collaboration && event ? `\n${JSON.stringify(event, null, 2)}` : "";
+      const context = event?.action.context;
+      const submittedValues = name === "configuration" ? context?.form : context;
+      const hasValues = isRecord(submittedValues) && Object.keys(submittedValues).length > 0;
+      const payloadPreview = collaboration ? event : hasValues ? submittedValues : undefined;
+      const eventPreview = payloadPreview ? `\n${JSON.stringify(payloadPreview, null, 2)}` : "";
       ctx.ui.notify(
         `A2UI demo ${name}: ${outcome}${action}${eventPreview}`,
         result.isError ? "error" : "info",

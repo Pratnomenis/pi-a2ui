@@ -99,6 +99,22 @@ describe("end-to-end demo command behavior", () => {
     expect(h.notices.at(-1)).toContain("enabled");
   });
 
+  it("shows submitted configuration values after editing the form", async () => {
+    const h = demoHost([["x", ...Array<string>(6).fill("\t"), " ", "\t", "\r"]]);
+    await h.command("a2ui-demo", "configuration");
+    const [heading, ...body] = (h.notices.at(-1) ?? "").split("\n");
+    expect(heading).toBe("A2UI demo configuration: action · configure");
+    expect(JSON.parse(body.join("\n"))).toEqual({
+      name: expect.stringContaining("x"),
+      framework: ["None"],
+      version: ["Latest"],
+      testing: ["Vitest"],
+      styling: ["CSS"],
+      git: true,
+      ci: true,
+    });
+  });
+
   it.each(["confirmation", "configuration"])(
     "%s puts action buttons on one line and selects Cancel with Right",
     async (name) => {
@@ -115,9 +131,24 @@ describe("end-to-end demo command behavior", () => {
           .find((line) => line.includes("[ Cancel ]"));
         expect(row).toMatch(/\[ (Confirm|Submit) \] {1,2}>?\[ Cancel \]/);
         expect(h.results).toMatchObject([{ event: { action: { name: "cancel" } } }]);
+        expect(h.notices.at(-1)).toBe(`A2UI demo ${name}: action · cancel`);
       }
     },
   );
+  it("shows the bound name after Send", async () => {
+    const h = demoHost([["x", "\t", "\r"]]);
+    await h.command("a2ui-demo", "binding");
+    expect(h.notices.at(-1)).toMatch(/"name": "[^"]*x[^"]*"/);
+  });
+
+  it("shows priority and date after Done in the extended dialog", async () => {
+    const right = "\x1b[C";
+    const h = demoHost([["\t", right, "\t", "\x1b[F", "\x7f", "2", "\t", right, "\t", "\r", "\r"]]);
+    await h.command("a2ui-demo", "extended");
+    expect(h.notices.at(-1)).toContain('"priority": 6');
+    expect(h.notices.at(-1)).toContain('"date": "2026-12-12"');
+  });
+
   it("wizard applies step2 after Next, preserves edited name and returns Finish", async () => {
     const h = demoHost([
       ["\x1b[H", ...Array<string>(7).fill("\x1b[3~"), "Edited", "\t", "\r"],
@@ -129,7 +160,7 @@ describe("end-to-end demo command behavior", () => {
       { event: { action: { name: "next", context: { form: { name: "Edited" } } } } },
       { event: { action: { name: "finish", context: { name: "Edited" } } } },
     ]);
-    expect(h.notices.at(-1)).toContain("wizard: action");
+    expect(h.notices.at(-1)).toContain('"name": "Edited"');
   });
   it("wizard cancellation does not open step2", async () => {
     const h = demoHost([["\x1b"]]);

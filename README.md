@@ -9,7 +9,13 @@ Fill out forms and review choices inside the [Pi coding agent](https://pi.dev/) 
 Use Node.js 22.19 or later. The tested Pi version is 1.9.1.
 
 ```sh
-pi install git:github.com/Pratnomenis/pi-a2ui
+pi install npm:@pratnomenis/pi-a2ui@0.1.0
+```
+
+To install the same release from GitHub, use the release tag.
+
+```sh
+pi install git:github.com/Pratnomenis/pi-a2ui@v0.1.0
 ```
 
 Start Pi or run `/reload` in an open session. Enter `/pi-a2ui status` to check that the extension is enabled and the mode is `tui`.
